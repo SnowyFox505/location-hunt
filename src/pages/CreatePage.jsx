@@ -324,7 +324,7 @@ export default function CreatePage() {
             Welchen Modus spielt ihr?
           </h1>
 
-          <div role="radiogroup" aria-label="Spielmodus" className="flex flex-col gap-2.5 flex-1">
+          <div role="radiogroup" aria-label="Spielmodus" className="flex flex-col gap-3 flex-1">
             {modes.map(({ key, icon, label, tagline }, i) => {
               const selected = gameMode === key;
               return (
@@ -335,7 +335,7 @@ export default function CreatePage() {
                     onClick={() => setGameMode(key)}
                     className="press w-full flex items-center gap-4 text-left"
                     style={{
-                      padding: '14px 60px 14px 14px', borderRadius: 18, minHeight: 76,
+                      padding: '16px 60px 16px 14px', borderRadius: 18, minHeight: 84,
                       background: selected ? 'rgba(59,130,246,0.16)' : 'var(--surface)',
                       border: `1.5px solid ${selected ? '#3B82F6' : 'var(--line)'}`,
                       boxShadow: selected ? '0 12px 28px -14px rgba(59,130,246,0.7)' : '0 12px 28px -18px rgba(0,0,0,0.8)',
@@ -385,18 +385,18 @@ export default function CreatePage() {
           <StepHeader title="Einstellungen" onBack={() => setStep(1)} current={2} />
 
           <div className="flex flex-col gap-3 flex-1" style={{ marginTop: 8 }}>
-            <SettingGroup title="Spielzeit" i={1}>
-              <div className="flex flex-wrap gap-2">
+            <SettingGroup title="Spielzeit in Minuten" i={1}>
+              <div className="chip-grid cols-4">
                 {GAME_DURATION_OPTIONS.map((v) => (
-                  <button key={v} className="chip" aria-pressed={settings.gameDuration === v} onClick={() => setSettings((s) => ({ ...s, gameDuration: v }))}>{v} Min</button>
+                  <button key={v} className="chip" aria-pressed={settings.gameDuration === v} onClick={() => setSettings((s) => ({ ...s, gameDuration: v }))}>{v}</button>
                 ))}
               </div>
             </SettingGroup>
 
-            <SettingGroup title="Versteckzeit" hint="So lange haben die Hider Vorsprung, bevor die Jagd beginnt." i={2}>
-              <div className="flex flex-wrap gap-2">
+            <SettingGroup title="Versteckzeit in Minuten" hint="So lange haben die Hider Vorsprung, bevor die Jagd beginnt." i={2}>
+              <div className="chip-grid cols-5">
                 {HIDING_DURATION_OPTIONS.map((v) => (
-                  <button key={v} className="chip" aria-pressed={settings.hidingDuration === v} onClick={() => setSettings((s) => ({ ...s, hidingDuration: v }))}>{v} Min</button>
+                  <button key={v} className="chip" aria-pressed={settings.hidingDuration === v} onClick={() => setSettings((s) => ({ ...s, hidingDuration: v }))}>{v}</button>
                 ))}
               </div>
             </SettingGroup>

@@ -25,11 +25,11 @@ VITE_FIREBASE_PROJECT_ID=...
 VITE_FIREBASE_STORAGE_BUCKET=...
 VITE_FIREBASE_MESSAGING_SENDER_ID=...
 VITE_FIREBASE_APP_ID=...
-VITE_EMAILJS_SERVICE_ID=...
-VITE_EMAILJS_TEMPLATE_ID=...
-VITE_EMAILJS_PUBLIC_KEY=...
+VITE_CARTO_API_KEY=...
 ```
-Note: Vite requires the `VITE_` prefix. Firebase project: `locationhunt-d90c3`, Realtime Database in `europe-west1`.
+Note: Vite requires the `VITE_` prefix. `VITE_*` values are inlined at build time, so every variable must **also** exist in Vercel (`npx vercel env add NAME production`) or the deployed build ships without it. `VITE_CARTO_API_KEY` is the CARTO Basemaps key; without it tiles show an "API key required" watermark (see Map rendering).
+
+There is no test suite — verification is `npm run lint` + `npm run build` + manual play in the browser. Firebase project: `locationhunt-d90c3`, Realtime Database in `europe-west1`.
 
 Required Firebase Console settings:
 - Authentication → Email/Password enabled
@@ -61,7 +61,10 @@ sessions/{sessionId}/
                 settings{gameDuration, hidingDuration, pingInterval}
   players/{uid}/  name, role, color, lat, lng, caught, caughtAt, caughtBy,
                   lastPing, online, lastMovedAt, lastLat, lastLng,
-                  lastCampingPingAt, zombie (zombie mode only)
+                  lastCampingPingAt, zombie (zombie mode only),
+                  usedDecoy, queuedDecoy{lat,lng}, decoyPingTimestamp,
+                  points, ghostUsed, ghostActive, fakePingActive (abilities mode only)
+  abilities/radar/{uid}  expiresAt (abilities mode, seeker radar — 15s)
   zone/polygon  array of {lat,lng}
   shrinkZones/  array of polygons (pre-computed at game start, shrink mode only)
                 [original, step1, step2] — each polygon is array of {lat,lng}
@@ -71,12 +74,11 @@ sessions/{sessionId}/
   pings/{timestamp}/{uid}/  lat, lng, name
   catchRequests/{uid}/      seekerUid, seekerName, timestamp
 
-users/{uid}/    displayName, color, photoBase64, emailVerified,
+users/{uid}/    displayName, color, photoBase64,
                 stats{gamesPlayed, gamesWon, totalDistance, currentStreak, bestStreak}
 
 savedZones/{uid}/{zoneId}/  name, polygon, createdAt, shareCode
 sharedZones/{code}/         name, polygon, createdBy, createdAt
-pendingVerifications/{uid}/ code, expiresAt
 ```
 
 ### Data flow
@@ -101,11 +103,11 @@ pendingVerifications/{uid}/ code, expiresAt
 
 `computeShrinkZones` (`src/utils/shrinkPolygon.js`) pre-computes all shrink polygon steps at game start. `steps = Math.min(2, Math.floor(gameDurationMinutes / 2))`, `perStepFactor = Math.pow(0.5, 1/steps)` — max 2 steps, ~70% per step, ~50% final area. Returns `[original, step1, step2]`.
 
-`AuthContext` (`src/contexts/AuthContext.jsx`) exposes: `user`, `loading`, `emailVerified` (null=loading, true=verified, false=needs verification), `register`, `login`, `logout`, `sendVerificationCode`, `verifyCode`, `deleteAccount`, `mapError`. Email verification uses EmailJS to send a 6-digit code stored at `pendingVerifications/{uid}` with 15-min expiry. Existing users with no `emailVerified` field are treated as verified. `deleteAccount` removes `users/{uid}`, `savedZones/{uid}`, `pendingVerifications/{uid}`, then calls Firebase `deleteUser`.
+`AuthContext` (`src/contexts/AuthContext.jsx`) exposes: `user`, `loading`, `register`, `login`, `logout`, `deleteAccount`, `mapError`. Registering with email + password signs the user in immediately — there is no email verification step. `deleteAccount` removes `users/{uid}`, `savedZones/{uid}`, then calls Firebase `deleteUser`.
 
 ### Routing
 
-All routes except `/auth` and `/verify-email` are wrapped in `<ProtectedRoute>`. The game flow after "Spiel starten":
+All routes except `/auth` are wrapped in `<ProtectedRoute>`. The game flow after "Spiel starten":
 1. `/lobby/:sessionId` → detects `status=hiding` → navigates to `/game/:sessionId/role-reveal`
 2. `/game/:sessionId/role-reveal` — 5-second animated role reveal, then navigates to `/hiding`
 3. `/game/:sessionId/hiding` — countdown for hiders to hide; host sets `status=playing` when countdown ends
@@ -113,6 +115,10 @@ All routes except `/auth` and `/verify-email` are wrapped in `<ProtectedRoute>`.
 5. `/game/:sessionId/end` — stats
 
 `localStorage('lastSession')` stores `{sessionId, code, ts}` on create/join. `HomePage` checks this on mount and shows a "Weiterspielen" card if the session is still active (<2h old, status not ended/closed).
+
+### Map tiles
+
+Both maps (`GameMap.jsx` light, `ZoneDrawer.jsx` dark) get their tile URL from `cartoTileUrl(style)` in `src/utils/tiles.js`, which appends `?key=$VITE_CARTO_API_KEY` to `basemaps.cartocdn.com/{light_all|dark_all}`. CARTO's raster basemaps require a key; an un-keyed request returns a small watermark tile instead of failing. If maps show "API key required", the env var is missing locally or in Vercel. Keep CARTO/OSM attribution visible.
 
 ### Map rendering — critical constraint
 
@@ -179,6 +185,12 @@ Glass card style used on CreatePage and similar screens:
 
 **Schrumpfzone mode** (`meta.gameMode === 'shrink'`): `shrinkZones` is pre-computed by `computeShrinkZones` during `startGame` and stored at `sessions/{sessionId}/shrinkZones`. `useShrinkZone` advances the step via atomic `runTransaction`. `GameMap.jsx` animates the polygon transition over 2500ms (ease-out cubic lerp) and shows a dashed preview ring for the next step. `GamePage.jsx` computes `activeZone = shrinkZones[currentShrinkStep]` and uses it for ALL zone checks (out-of-zone penalty, decoy placement). A 10-second grace period (`shrinkGrace` state) fires when a new step is detected — disables out-of-zone penalty during transition. `prevShrinkStepRef` is initialized to `null` (not 0) to avoid false grace period on join.
 
+**Unsichtbar mode** (`meta.gameMode === 'ghost'` — the internal key is `ghost`, UI label is "Unsichtbar"): no pings at all. `usePings` returns early, anti-camping is disabled, and the ping UI/countdown is hidden in `GamePage`/`LobbyPage`. Seekers instead see `ProximityRadar` (`components/Game/`), a pulsing ring whose speed/color reflects haversine distance to the nearest uncaught hider (<30m red … >150m blue). Seekers get `pings={null}` so no hider position is ever drawn.
+
+**Fähigkeiten mode** (`meta.gameMode === 'abilities'`): point economy + `AbilityShop` (`components/Game/`). `startGame` zeroes `points`/ability flags per player; `resetSession` clears `abilities/`. `usePointsTimer` awards +1/min and +1 movement bonus (≥15m, max once per 2 min). Seeker earns +5 when a hider confirms a catch (`handleConfirmCatch`). Shop items: hider `fakePing` (4, next ping shows a random in-zone point) and `ghost` (6, skipped once; **this is the ability `ghostActive`/`ghostUsed`, unrelated to the `ghost` game mode**); seeker `radar` (3, writes `abilities/radar/{uid}`, `GamePage` draws a bearing arrow for 15s) and `instantPing` (8, writes a ping batch directly). Purchases use `runTransaction` on the player node so points can't go negative. `usePings` and `instantPing` both consume `ghostActive`/`fakePingActive` flags — keep the two ping-building code paths in sync (`usePings.js` and `AbilityShop.jsx`).
+
+**Teammate visibility**: during `playing`, hiders see other hiders and seekers see other seekers on the map (in addition to ping/penalty rules).
+
 **Out-of-zone penalty**: `pointInPolygon` (ray-casting) runs on every GPS update. If a hider is outside the zone, their live position is shown to seekers immediately (orange pulsing marker).
 
 **Ping deduplication** (`GameMap.jsx`): Only the latest ping per hider UID is shown — iterates all `pings/{timestamp}` entries and keeps the newest per player.
@@ -191,4 +203,4 @@ Glass card style used on CreatePage and similar screens:
 
 ### CreatePage flow
 
-3-step wizard: **Step 1** → mode picker (full-screen animated 2×2 grid, `available: false` cards shown dimmed with "Demnächst" badge), **Step 2** → settings (Spielzeit, Versteckzeit, Ping-Intervall), **Step 3** → zone drawing + session create. `ProgressDots` inner component shows current step; active dot expands to 20px width. All elements use staggered `fadeInUp` entrance animations. Current modes: `classic`, `zombie`, `shrink` (available), `ghost` (coming soon).
+3-step wizard: **Step 1** → mode picker (full-screen animated 2×2 grid, `available: false` cards shown dimmed with "Demnächst" badge), **Step 2** → settings (Spielzeit, Versteckzeit, Ping-Intervall), **Step 3** → zone drawing + session create. `ProgressDots` inner component shows current step; active dot expands to 20px width. All elements use staggered `fadeInUp` entrance animations. Current modes (all available): `classic`, `zombie`, `shrink`, `ghost` (Unsichtbar), `abilities` (Fähigkeiten). A new mode needs entries in `CreatePage` mode list, the `LobbyPage` mode label, `startGame`/`resetSession` in `useSession`, and the `is*Mode` flags in `GamePage`.

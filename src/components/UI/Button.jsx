@@ -23,6 +23,13 @@ const VARIANTS = {
   },
 };
 
+const DISABLED = {
+  background: 'rgba(255,255,255,0.06)',
+  color: '#6E7681',
+  border: '1px solid var(--line)',
+  boxShadow: 'none',
+};
+
 export default function Button({
   children, onClick, disabled, variant = 'primary', className = '', type = 'button', style, loading = false,
 }) {
@@ -41,9 +48,9 @@ export default function Button({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 10,
-        opacity: disabled ? 0.4 : 1,
         cursor: disabled ? 'not-allowed' : 'pointer',
         ...v,
+        ...(disabled ? DISABLED : null),
         ...style,
       }}
     >

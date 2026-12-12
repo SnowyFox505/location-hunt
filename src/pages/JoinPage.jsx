@@ -143,6 +143,10 @@ export default function JoinPage() {
             style={{ textAlign: 'center', fontSize: '2rem', fontWeight: 800, letterSpacing: '0.28em', minHeight: 72, paddingLeft: '0.28em' }}
           />
 
+          <p style={{ color: 'var(--text-faint)', fontSize: '0.82rem', marginTop: 10 }}>
+            Den 6-stelligen Code findest du in der Lobby des Hosts.
+          </p>
+
           {error && (
             <div
               key={error}

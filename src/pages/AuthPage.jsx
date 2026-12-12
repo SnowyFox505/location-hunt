@@ -33,7 +33,7 @@ export default function AuthPage() {
         navigate('/home');
       } else {
         await register(displayName, email, password);
-        navigate('/verify-email');
+        navigate('/home');
       }
     } catch (err) {
       setError(mapError(err));

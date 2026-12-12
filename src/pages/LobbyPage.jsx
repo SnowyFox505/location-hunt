@@ -221,12 +221,12 @@ function LobbyContent() {
               <div className="flex flex-wrap gap-2">
                 {[
                   { icon: modeMeta.icon, text: modeMeta.label, strong: true },
-                  { icon: 'timer', text: `${meta.settings?.gameDuration} Min Spielzeit` },
-                  { icon: 'eyeOff', text: `${meta.settings?.hidingDuration} Min verstecken` },
-                  ...(meta.gameMode !== 'ghost' ? [{ icon: 'radar', text: `Ping alle ${meta.settings?.pingInterval} Min` }] : []),
+                  { icon: 'timer', text: `${meta.settings?.gameDuration} Min` },
+                  { icon: 'eyeOff', text: `${meta.settings?.hidingDuration} Min Versteck` },
+                  ...(meta.gameMode !== 'ghost' ? [{ icon: 'radar', text: `Ping ${meta.settings?.pingInterval} Min` }] : []),
                 ].map((c) => (
                   <span key={c.text} className="inline-flex items-center gap-1.5" style={{
-                    minHeight: 34, padding: '0 12px', borderRadius: 10, fontSize: '0.85rem', fontWeight: c.strong ? 700 : 500,
+                    minHeight: 32, padding: '0 10px', borderRadius: 10, fontSize: '0.82rem', fontWeight: c.strong ? 700 : 500,
                     color: c.strong ? '#fff' : 'var(--text-soft)',
                     background: c.strong ? 'rgba(59,130,246,0.22)' : 'rgba(255,255,255,0.05)',
                     border: `1px solid ${c.strong ? 'rgba(96,165,250,0.5)' : 'var(--line)'}`,
@@ -249,19 +249,19 @@ function LobbyContent() {
               </div>
 
               <div>
-                <span className="label">Spielzeit</span>
-                <div className="flex flex-wrap gap-2">
+                <span className="label">Spielzeit in Minuten</span>
+                <div className="chip-grid cols-4">
                   {GAME_DURATION_OPTIONS.map((v) => (
-                    <button key={v} className="chip" aria-pressed={localSettings.gameDuration === v} onClick={() => setLocalSettings((s) => ({ ...s, gameDuration: v }))}>{v} Min</button>
+                    <button key={v} className="chip" aria-pressed={localSettings.gameDuration === v} onClick={() => setLocalSettings((s) => ({ ...s, gameDuration: v }))}>{v}</button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <span className="label">Versteckzeit</span>
-                <div className="flex flex-wrap gap-2">
+                <span className="label">Versteckzeit in Minuten</span>
+                <div className="chip-grid cols-5">
                   {HIDING_DURATION_OPTIONS.map((v) => (
-                    <button key={v} className="chip" aria-pressed={localSettings.hidingDuration === v} onClick={() => setLocalSettings((s) => ({ ...s, hidingDuration: v }))}>{v} Min</button>
+                    <button key={v} className="chip" aria-pressed={localSettings.hidingDuration === v} onClick={() => setLocalSettings((s) => ({ ...s, hidingDuration: v }))}>{v}</button>
                   ))}
                 </div>
               </div>
@@ -329,13 +329,14 @@ function LobbyContent() {
                     {p.name}
                     {p.uid === user.uid && <span style={{ color: 'var(--text-faint)', fontWeight: 400, marginLeft: 6 }}>(du)</span>}
                   </span>
-                  {p.uid === meta.host && <Icon name="crown" size={16} style={{ color: '#FACC15' }} />}
+                  {p.uid === meta.host && <span title="Host" style={{ color: '#FACC15', display: 'inline-flex' }}><Icon name="crown" size={16} style={{ fill: 'currentColor' }} /></span>}
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
                   {isHost && p.uid !== meta.host && (
-                    <button onClick={() => handleTransferHost(p.uid)} className="icon-btn" style={{ width: 40, height: 40 }} title="Host-Rolle übertragen" aria-label={`Host-Rolle an ${p.name} übertragen`}>
-                      <Icon name="crown" size={18} />
+                    <button onClick={() => handleTransferHost(p.uid)} className="press" title="Host-Rolle übertragen" aria-label={`Host-Rolle an ${p.name} übertragen`}
+                      style={{ minHeight: 44, padding: '0 10px', color: 'var(--text-soft)', fontSize: '0.8rem', fontWeight: 600, borderRadius: 10 }}>
+                      Host machen
                     </button>
                   )}
 
@@ -343,7 +344,7 @@ function LobbyContent() {
                     <span style={{ minWidth: 56, textAlign: 'center', fontSize: '0.8rem', fontWeight: 700, padding: '6px 10px', borderRadius: 999, border: '1px solid var(--line-strong)', color: 'var(--text-soft)' }}>???</span>
                   ) : isHost ? (
                     <select value={p.role || 'hider'} onChange={(e) => setPlayerRole(sessionId, p.uid, e.target.value)} aria-label={`Rolle von ${p.name}`}
-                      className="field" style={{ width: 'auto', minHeight: 40, padding: '0 10px', fontSize: '0.85rem', fontWeight: 600, color: p.role === 'seeker' ? '#FCA5A5' : '#86EFAC' }}>
+                      className="field" style={{ width: 'auto', minHeight: 44, padding: '0 10px', fontSize: '0.85rem', fontWeight: 600, color: p.role === 'seeker' ? '#FCA5A5' : '#86EFAC' }}>
                       <option value="hider">Hider</option>
                       <option value="seeker">Seeker</option>
                     </select>

@@ -71,14 +71,19 @@ export default function HomePage() {
       </div>
 
       {/* Greeting */}
-      <div className="rise" style={{ '--i': 1, marginTop: 'clamp(24px, 7vh, 64px)' }}>
+      <div className="rise" style={{ '--i': 1, marginTop: 'clamp(20px, 5vh, 48px)' }}>
         <p style={{ color: 'var(--text-soft)', fontSize: '0.95rem', marginBottom: 6 }}>Bereit für die nächste Jagd?</p>
         <h1 className="font-display text-white" style={{ fontSize: 'clamp(2.25rem, 11vw, 3rem)', fontWeight: 800, lineHeight: 1.02, textWrap: 'balance', overflowWrap: 'anywhere' }}>
           Hallo, <span style={{ color }}>{name}</span>
         </h1>
+        {profile?.stats && (profile.stats.gamesPlayed ?? 0) > 0 && (
+          <p className="tnum" style={{ color: 'var(--text-soft)', fontSize: '0.9rem', marginTop: 10 }}>
+            {profile.stats.gamesPlayed} {profile.stats.gamesPlayed === 1 ? 'Spiel' : 'Spiele'} · {profile.stats.gamesWon ?? 0} {(profile.stats.gamesWon ?? 0) === 1 ? 'Sieg' : 'Siege'}
+          </p>
+        )}
       </div>
 
-      <div className="flex flex-col gap-3" style={{ marginTop: 'clamp(24px, 6vh, 48px)' }}>
+      <div className="flex flex-col gap-3" style={{ marginTop: 'auto', paddingTop: 32 }}>
         {/* Rejoin */}
         {lastSession && (
           <button
@@ -134,7 +139,7 @@ export default function HomePage() {
           </span>
           <span className="flex-1 min-w-0">
             <span className="block font-display text-white font-bold" style={{ fontSize: '1.2rem' }}>Spiel beitreten</span>
-            <span className="block" style={{ color: 'var(--text-soft)', fontSize: '0.88rem', marginTop: 2 }}>Code eingeben oder QR scannen</span>
+            <span className="block" style={{ color: 'var(--text-soft)', fontSize: '0.88rem', marginTop: 2 }}>Per Code oder QR</span>
           </span>
           <Icon name="arrowRight" size={20} style={{ color: 'var(--text-faint)' }} />
         </button>

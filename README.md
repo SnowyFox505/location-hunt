@@ -52,7 +52,7 @@ Echtzeit-Versteckspiel für draußen: **Hider** verstecken sich in einer selbst 
 - **Fangmechanik:** Seeker nähert sich einem Hider, dieser bestätigt den Fang
 - **Anti-Camping:** Wer sich zu lange nicht bewegt, wird automatisch gepingt
 - **Out-of-Zone-Strafe:** Hider außerhalb der Zone werden live sichtbar
-- **Accounts** mit E-Mail-Verifizierung, Profilbild, Farbe und Statistiken (Siege, Streak, Distanz)
+- **Accounts** mit E-Mail und Passwort, Profilbild, Farbe und Statistiken (Siege, Streak, Distanz)
 - **PWA:** installierbar, Bildschirm bleibt während des Spiels an (Wake Lock)
 
 ## Spielmodi
@@ -83,7 +83,7 @@ waiting → hiding → playing → ended
 - **Frontend:** React 19, Vite 8, Tailwind CSS v4, React Router 7
 - **Karte:** Leaflet, react-leaflet, leaflet-draw
 - **Backend:** Firebase Authentication + Realtime Database (kein eigener Server)
-- **Sonstiges:** EmailJS (Verifizierungs-Mails), qrcode.react, jsQR, vite-plugin-pwa
+- **Sonstiges:** qrcode.react, jsQR, vite-plugin-pwa
 - **Hosting:** Vercel
 
 ## Projektstruktur
@@ -101,7 +101,7 @@ Der Spielzustand liegt komplett in der Realtime Database unter `sessions/{id}`; 
 
 ## Lokales Setup
 
-**Voraussetzungen:** Node.js 20+, ein Firebase-Projekt, ein CARTO-Basemaps-Key und ein EmailJS-Konto.
+**Voraussetzungen:** Node.js 20+, ein Firebase-Projekt und ein CARTO-Basemaps-Key.
 
 ```bash
 git clone https://github.com/SnowyFox505/location-hunt.git
@@ -119,9 +119,6 @@ VITE_FIREBASE_PROJECT_ID=
 VITE_FIREBASE_STORAGE_BUCKET=
 VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
-VITE_EMAILJS_SERVICE_ID=
-VITE_EMAILJS_TEMPLATE_ID=
-VITE_EMAILJS_PUBLIC_KEY=
 VITE_CARTO_API_KEY=
 ```
 

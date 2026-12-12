@@ -10,7 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@emailjs/browser": "^4.4.1",
     "date-fns": "^4.3.0",
     "firebase": "^12.14.0",
     "jsqr": "^1.4.0",
