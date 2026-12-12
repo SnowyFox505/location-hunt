@@ -7,27 +7,38 @@ import { useAuth } from '../contexts/AuthContext';
 import { useGame, GameProvider } from '../contexts/GameContext';
 import { useSession } from '../hooks/useSession';
 import Button from '../components/UI/Button';
-import Card from '../components/UI/Card';
+import ScreenBg from '../components/UI/ScreenBg';
+import Icon from '../components/UI/Icon';
 
 const GAME_DURATION_OPTIONS = [5, 10, 15, 20, 30, 45, 60];
 const HIDING_DURATION_OPTIONS = [1, 2, 3, 5, 10];
 
+const MODE_META = {
+  classic:   { icon: 'gamepad', label: 'Klassisch' },
+  zombie:    { icon: 'skull',   label: 'Zombie' },
+  shrink:    { icon: 'shrink',  label: 'Schrumpfzone' },
+  ghost:     { icon: 'ghost',   label: 'Unsichtbar' },
+  abilities: { icon: 'bolt',    label: 'Fähigkeiten' },
+};
+
 function KickModal({ reason, sessionCode, onConfirm }) {
   const isDisconnect = reason === 'disconnect';
   return (
-    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.75)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', animation: 'fadeIn 0.2s ease both' }}>
-      <div className="bg-game-card border border-game-border rounded-2xl p-6 w-full max-w-sm text-center" style={{ animation: 'scaleIn 0.25s ease both' }}>
-        <div className="text-4xl mb-3">{isDisconnect ? '📶' : '🚪'}</div>
-        <h2 className="text-game-text text-xl font-bold mb-2">
+    <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.78)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, animation: 'fadeIn 0.2s ease both' }}>
+      <div className="surface w-full max-w-sm" style={{ padding: 24, background: '#161B22', animation: 'scaleIn 0.25s var(--ease-out) both' }}>
+        <div style={{ width: 48, height: 48, borderRadius: 14, background: 'rgba(249,115,22,0.15)', color: '#FB923C', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+          <Icon name={isDisconnect ? 'signal' : 'logout'} size={24} />
+        </div>
+        <h2 className="font-display text-white" style={{ fontWeight: 800, fontSize: '1.3rem', marginBottom: 8 }}>
           {isDisconnect ? 'Verbindung unterbrochen' : 'Lobby geschlossen'}
         </h2>
-        <p className="text-game-muted text-sm mb-6">
+        <p style={{ color: 'var(--text-soft)', fontSize: '0.92rem', lineHeight: 1.55, marginBottom: 20 }}>
           {isDisconnect
             ? 'Die Verbindung zum Server wurde unterbrochen. Du kannst versuchen, der Session erneut beizutreten.'
             : 'Der Host hat die Lobby geschlossen.'}
         </p>
         {isDisconnect && sessionCode && (
-          <p className="text-game-blue text-sm font-bold mb-4">Code: {sessionCode}</p>
+          <p className="tnum" style={{ color: '#93C5FD', fontSize: '0.9rem', fontWeight: 700, marginBottom: 16 }}>Code: {sessionCode}</p>
         )}
         <Button onClick={onConfirm}>Zur Startseite</Button>
       </div>
@@ -157,246 +168,236 @@ function LobbyContent() {
     await transferHost(sessionId, newHostUid);
   }
 
+  const modeMeta = MODE_META[meta.gameMode] || MODE_META.classic;
+  const roleHint = !canStart
+    ? (randomRoles ? 'Mindestens 2 Spieler nötig' : 'Mindestens 1 Hider und 1 Seeker nötig')
+    : null;
+
   return (
-    <div className="pt-safe flex flex-col min-h-full bg-game-bg px-4 py-6 max-w-sm mx-auto w-full">
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={isHost ? handleHostLeave : handlePlayerLeave} className="text-game-muted hover:text-game-text cursor-pointer text-xl">←</button>
-        <h1 className="text-game-text font-bold text-xl">Lobby</h1>
+    <ScreenBg>
+      {/* Header */}
+      <div className="flex items-center gap-1 rise" style={{ minHeight: 56, marginLeft: -8, '--i': 0 }}>
+        <button onClick={isHost ? handleHostLeave : handlePlayerLeave} className="icon-btn" aria-label={isHost ? 'Lobby schließen' : 'Lobby verlassen'}>
+          <Icon name="arrowLeft" size={22} />
+        </button>
+        <h1 className="font-display text-white font-bold" style={{ fontSize: '1.375rem', marginLeft: 4 }}>Lobby</h1>
+        <span className="ml-auto flex items-center gap-2" style={{ color: 'var(--text-soft)', fontSize: '0.85rem', marginRight: 8 }}>
+          <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22C55E', animation: 'livePulse 1.6s ease-out infinite' }} />
+          Wartet auf Start
+        </span>
       </div>
 
-      <div className="flex flex-col gap-4 flex-1">
-        {/* Session code */}
-        <Card className="text-center" style={{ animation: 'fadeInUp 0.4s ease both', opacity: 0 }}>
-          <p className="text-game-muted text-sm mb-1">Session-Code</p>
-          <p className="text-4xl font-black tracking-widest" style={{
-            background: 'linear-gradient(90deg, #E6EDF3 0%, #93c5fd 45%, #E6EDF3 100%)',
-            backgroundSize: '300% auto',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-            animation: 'shimmer 3.5s ease-in-out infinite',
-          }}>
+      <div className="flex flex-col gap-3 flex-1" style={{ marginTop: 8 }}>
+        {/* Code */}
+        <div className="surface rise" style={{ '--i': 1, padding: '20px 20px 16px' }}>
+          <p style={{ color: 'var(--text-soft)', fontSize: '0.85rem', fontWeight: 600 }}>Session-Code</p>
+          <p className="font-display tnum text-white" style={{ fontSize: 'clamp(2.5rem, 13vw, 3.25rem)', fontWeight: 800, letterSpacing: '0.14em', lineHeight: 1.1, margin: '6px 0 14px' }}>
             {meta.code}
           </p>
-        </Card>
-
-        {/* Invite link */}
-        <Card style={{ animation: 'fadeInUp 0.4s 0.07s ease both', opacity: 0 }}>
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-game-muted text-xs truncate">{inviteLink}</p>
-            <div className="flex gap-2 shrink-0">
-              <button onClick={handleCopy} className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${copied ? 'bg-game-green/20 border-game-green text-game-green' : 'border-game-border text-game-muted hover:border-game-blue'}`}>
-                {copied ? 'Kopiert!' : 'Kopieren'}
-              </button>
-              <button onClick={() => setShowQr(true)} className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-game-border text-game-muted hover:border-game-blue transition-colors cursor-pointer">
-                QR
-              </button>
-            </div>
+          <div className="flex gap-2">
+            <button onClick={handleCopy} className="press flex-1 flex items-center justify-center gap-2" style={{
+              minHeight: 46, borderRadius: 12, fontWeight: 600, fontSize: '0.9rem',
+              color: copied ? '#4ADE80' : '#E6EDF3',
+              background: copied ? 'rgba(34,197,94,0.14)' : 'rgba(255,255,255,0.06)',
+              border: `1px solid ${copied ? 'rgba(34,197,94,0.5)' : 'var(--line-strong)'}`,
+            }}>
+              <Icon name={copied ? 'check' : 'copy'} size={18} />
+              {copied ? 'Link kopiert' : 'Einladungslink'}
+            </button>
+            <button onClick={() => setShowQr(true)} className="press flex-1 flex items-center justify-center gap-2" style={{
+              minHeight: 46, borderRadius: 12, fontWeight: 600, fontSize: '0.9rem', color: '#E6EDF3',
+              background: 'rgba(255,255,255,0.06)', border: '1px solid var(--line-strong)',
+            }}>
+              <Icon name="qr" size={18} />
+              QR-Code
+            </button>
           </div>
-        </Card>
+        </div>
 
-        {/* Settings — with inline edit for host */}
-        <Card style={{ animation: 'fadeInUp 0.4s 0.14s ease both', opacity: 0 }}>
+        {/* Game settings */}
+        <div className="surface rise" style={{ '--i': 2, padding: 16 }}>
           {!editingSettings ? (
-            <div className="flex items-center justify-between">
-              <div className="flex gap-3 text-game-muted text-xs flex-wrap">
-                <span>
-                  {meta.gameMode === 'zombie'     ? '🧟 Zombie'
-                   : meta.gameMode === 'shrink'    ? '🌀 Schrumpfzone'
-                   : meta.gameMode === 'ghost'     ? '👻 Unsichtbar'
-                   : meta.gameMode === 'abilities' ? '⚡ Fähigkeiten'
-                   : '🎮 Klassisch'}
-                </span>
-                <span>⏱ {meta.settings?.gameDuration} Min</span>
-                <span>🙈 {meta.settings?.hidingDuration} Min</span>
-                {meta.gameMode !== 'ghost' && <span>📡 Ping alle {meta.settings?.pingInterval} Min</span>}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { icon: modeMeta.icon, text: modeMeta.label, strong: true },
+                  { icon: 'timer', text: `${meta.settings?.gameDuration} Min Spielzeit` },
+                  { icon: 'eyeOff', text: `${meta.settings?.hidingDuration} Min verstecken` },
+                  ...(meta.gameMode !== 'ghost' ? [{ icon: 'radar', text: `Ping alle ${meta.settings?.pingInterval} Min` }] : []),
+                ].map((c) => (
+                  <span key={c.text} className="inline-flex items-center gap-1.5" style={{
+                    minHeight: 34, padding: '0 12px', borderRadius: 10, fontSize: '0.85rem', fontWeight: c.strong ? 700 : 500,
+                    color: c.strong ? '#fff' : 'var(--text-soft)',
+                    background: c.strong ? 'rgba(59,130,246,0.22)' : 'rgba(255,255,255,0.05)',
+                    border: `1px solid ${c.strong ? 'rgba(96,165,250,0.5)' : 'var(--line)'}`,
+                  }}>
+                    <Icon name={c.icon} size={16} />{c.text}
+                  </span>
+                ))}
               </div>
               {isHost && (
-                <button onClick={openEditSettings} className="text-game-muted hover:text-game-blue transition-colors cursor-pointer ml-2 text-base shrink-0" title="Einstellungen bearbeiten">
-                  ✏️
+                <button onClick={openEditSettings} className="icon-btn" style={{ marginTop: -6, marginRight: -6 }} aria-label="Einstellungen bearbeiten">
+                  <Icon name="pencil" size={18} />
                 </button>
               )}
             </div>
           ) : (
-            <div className="flex flex-col gap-4" style={{ animation: 'fadeInUp 0.2s ease both' }}>
-              <div className="flex items-center justify-between mb-1">
-                <p className="text-game-text text-sm font-semibold">Einstellungen</p>
-                <button onClick={() => setEditingSettings(false)} className="text-game-muted hover:text-game-text cursor-pointer text-sm">✕</button>
+            <div className="flex flex-col gap-4" style={{ animation: 'fadeInUp 0.25s var(--ease-out) both' }}>
+              <div className="flex items-center justify-between">
+                <p className="font-display text-white" style={{ fontWeight: 700, fontSize: '1.05rem' }}>Einstellungen</p>
+                <button onClick={() => setEditingSettings(false)} className="icon-btn" style={{ marginRight: -8 }} aria-label="Schließen"><Icon name="x" size={18} /></button>
               </div>
 
               <div>
-                <p className="text-game-muted text-xs mb-2">Spielzeit</p>
-                <div className="flex flex-wrap gap-1.5">
+                <span className="label">Spielzeit</span>
+                <div className="flex flex-wrap gap-2">
                   {GAME_DURATION_OPTIONS.map((v) => (
-                    <button key={v} onClick={() => setLocalSettings((s) => ({ ...s, gameDuration: v }))}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${localSettings.gameDuration === v ? 'bg-game-blue border-game-blue text-white' : 'bg-game-bg border-game-border text-game-muted hover:border-game-blue'}`}>
-                      {v} Min
-                    </button>
+                    <button key={v} className="chip" aria-pressed={localSettings.gameDuration === v} onClick={() => setLocalSettings((s) => ({ ...s, gameDuration: v }))}>{v} Min</button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <p className="text-game-muted text-xs mb-2">Versteckzeit</p>
-                <div className="flex flex-wrap gap-1.5">
+                <span className="label">Versteckzeit</span>
+                <div className="flex flex-wrap gap-2">
                   {HIDING_DURATION_OPTIONS.map((v) => (
-                    <button key={v} onClick={() => setLocalSettings((s) => ({ ...s, hidingDuration: v }))}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${localSettings.hidingDuration === v ? 'bg-game-blue border-game-blue text-white' : 'bg-game-bg border-game-border text-game-muted hover:border-game-blue'}`}>
-                      {v} Min
-                    </button>
+                    <button key={v} className="chip" aria-pressed={localSettings.hidingDuration === v} onClick={() => setLocalSettings((s) => ({ ...s, hidingDuration: v }))}>{v} Min</button>
                   ))}
                 </div>
               </div>
 
-              <div>
-                <p className="text-game-muted text-xs mb-2">Ping-Intervall</p>
-                <select
-                  value={localSettings.pingInterval}
-                  onChange={(e) => setLocalSettings((s) => ({ ...s, pingInterval: Number(e.target.value) }))}
-                  className="w-full bg-game-bg border border-game-border rounded-lg px-3 py-2 text-game-text text-xs focus:outline-none focus:border-game-blue"
-                >
-                  {[1, 2, 3, 4, 5].map((v) => (
-                    <option key={v} value={v}>{v} Minute{v > 1 ? 'n' : ''}</option>
-                  ))}
-                </select>
-              </div>
+              {meta.gameMode !== 'ghost' && (
+                <div>
+                  <label htmlFor="lobby-ping" className="label">Ping-Intervall</label>
+                  <select id="lobby-ping" value={localSettings.pingInterval} onChange={(e) => setLocalSettings((s) => ({ ...s, pingInterval: Number(e.target.value) }))} className="field">
+                    {[1, 2, 3, 4, 5].map((v) => (<option key={v} value={v}>{v} Minute{v > 1 ? 'n' : ''}</option>))}
+                  </select>
+                </div>
+              )}
 
               <div className="flex gap-2">
-                <button onClick={handleSaveSettings} disabled={savingSettings}
-                  className="flex-1 bg-game-blue text-white text-sm font-semibold py-2 rounded-xl cursor-pointer disabled:opacity-50 transition-opacity">
-                  {savingSettings ? '…' : 'Speichern'}
-                </button>
-                <button onClick={() => setEditingSettings(false)}
-                  className="flex-1 border border-game-border text-game-muted text-sm py-2 rounded-xl cursor-pointer hover:border-game-blue transition-colors">
-                  Abbrechen
-                </button>
+                <Button variant="ghost" onClick={() => setEditingSettings(false)}>Abbrechen</Button>
+                <Button onClick={handleSaveSettings} loading={savingSettings}>Speichern</Button>
               </div>
             </div>
           )}
-        </Card>
+        </div>
 
-        {/* Random roles toggle */}
+        {/* Random roles */}
         {isHost && (
-          <Card style={{ animation: 'fadeInUp 0.4s 0.21s ease both', opacity: 0 }}>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-game-text text-sm font-semibold">Zufällige Rollen</p>
-                <p className="text-game-muted text-xs mt-0.5">
-                  {randomRoles ? 'Rollen werden beim Start zufällig vergeben' : 'Rollen manuell zuweisen'}
-                </p>
-              </div>
-              <button
-                onClick={() => set(ref(db, `sessions/${sessionId}/meta/randomRoles`), !randomRoles)}
-                className={`relative w-12 h-6 rounded-full transition-colors cursor-pointer flex-shrink-0 ${randomRoles ? 'bg-game-blue' : 'bg-game-border'}`}
-              >
-                <span className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform shadow"
-                  style={{ transform: randomRoles ? 'translateX(24px)' : 'translateX(0)' }} />
-              </button>
+          <div className="surface rise flex items-center justify-between gap-4" style={{ '--i': 3, padding: '14px 16px' }}>
+            <div>
+              <p className="text-white" style={{ fontWeight: 600, fontSize: '0.95rem' }}>Zufällige Rollen</p>
+              <p style={{ color: 'var(--text-soft)', fontSize: '0.82rem', marginTop: 2 }}>
+                {randomRoles ? 'Rollen werden beim Start verteilt' : 'Du weist die Rollen selbst zu'}
+              </p>
             </div>
-          </Card>
+            <button
+              role="switch"
+              aria-checked={randomRoles}
+              aria-label="Zufällige Rollen"
+              onClick={() => set(ref(db, `sessions/${sessionId}/meta/randomRoles`), !randomRoles)}
+              className="shrink-0"
+              style={{ position: 'relative', width: 52, height: 32, borderRadius: 16, background: randomRoles ? '#3B82F6' : '#30363D', transition: 'background 0.2s var(--ease-out)', cursor: 'pointer' }}
+            >
+              <span style={{ position: 'absolute', top: 3, left: 3, width: 26, height: 26, borderRadius: '50%', background: '#fff', boxShadow: '0 2px 4px rgba(0,0,0,0.35)', transition: 'transform 0.25s var(--ease-out)', transform: randomRoles ? 'translateX(20px)' : 'none' }} />
+            </button>
+          </div>
         )}
 
-        {/* Players list */}
-        <Card style={{ animation: 'fadeInUp 0.4s 0.28s ease both', opacity: 0 }}>
-          <h2 className="text-game-text font-bold mb-3">Spieler ({players.length})</h2>
-          <div className="flex flex-col gap-2">
+        {/* Players */}
+        <div className="surface rise" style={{ '--i': 4, padding: '14px 8px 8px' }}>
+          <div className="flex items-center gap-2" style={{ padding: '0 10px 8px' }}>
+            <Icon name="users" size={18} style={{ color: 'var(--text-soft)' }} />
+            <h2 className="font-display text-white" style={{ fontWeight: 700, fontSize: '1.05rem' }}>Spieler</h2>
+            <span className="tnum" style={{ color: 'var(--text-soft)', fontSize: '0.9rem' }}>{players.length}</span>
+          </div>
+          <ul className="flex flex-col" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {players.map((p, i) => (
-              <div key={p.uid} className="flex items-center justify-between py-2 border-b border-game-border last:border-0"
+              <li key={p.uid} className="flex items-center justify-between gap-2"
                 style={{
-                  animation: newlyJoinedUids.has(p.uid)
-                    ? 'joinFlash 1.5s ease both'
-                    : `slideInRight 0.3s ${i * 0.07}s ease both`,
+                  padding: '8px 10px', borderRadius: 12, minHeight: 56,
+                  animation: newlyJoinedUids.has(p.uid) ? 'joinFlash 1.5s ease both' : `slideInRight 0.35s ${i * 0.06}s var(--ease-out) both`,
                   opacity: newlyJoinedUids.has(p.uid) ? 1 : 0,
-                  borderRadius: 8,
                 }}>
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
-                    style={{ backgroundColor: p.color || '#3B82F6' }}>
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <div className="rounded-full flex items-center justify-center text-white shrink-0"
+                    style={{ width: 38, height: 38, fontSize: 13, fontWeight: 700, backgroundColor: p.color || '#3B82F6', border: '2px solid rgba(255,255,255,0.18)' }}>
                     {(p.name || '?').slice(0, 2).toUpperCase()}
                   </div>
-                  <span className="text-game-text text-sm font-medium truncate">
+                  <span className="truncate text-white" style={{ fontSize: '0.95rem', fontWeight: 600 }}>
                     {p.name}
-                    {p.uid === meta.host && <span className="ml-1 text-game-blue text-xs">👑</span>}
-                    {p.uid === user.uid && <span className="ml-1 text-game-muted text-xs">(du)</span>}
+                    {p.uid === user.uid && <span style={{ color: 'var(--text-faint)', fontWeight: 400, marginLeft: 6 }}>(du)</span>}
                   </span>
+                  {p.uid === meta.host && <Icon name="crown" size={16} style={{ color: '#FACC15' }} />}
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {/* Host-transfer button — only for host, only on non-host players */}
+                <div className="flex items-center gap-1 shrink-0">
                   {isHost && p.uid !== meta.host && (
-                    <button
-                      onClick={() => handleTransferHost(p.uid)}
-                      className="text-game-muted hover:text-yellow-400 transition-colors cursor-pointer text-sm"
-                      title="Host-Rolle übertragen"
-                    >
-                      👑
+                    <button onClick={() => handleTransferHost(p.uid)} className="icon-btn" style={{ width: 40, height: 40 }} title="Host-Rolle übertragen" aria-label={`Host-Rolle an ${p.name} übertragen`}>
+                      <Icon name="crown" size={18} />
                     </button>
                   )}
 
                   {randomRoles ? (
-                    <span className="text-xs font-semibold px-2 py-1 rounded-full border border-game-border text-game-muted">???</span>
+                    <span style={{ minWidth: 56, textAlign: 'center', fontSize: '0.8rem', fontWeight: 700, padding: '6px 10px', borderRadius: 999, border: '1px solid var(--line-strong)', color: 'var(--text-soft)' }}>???</span>
                   ) : isHost ? (
-                    <select value={p.role || 'hider'} onChange={(e) => setPlayerRole(sessionId, p.uid, e.target.value)}
-                      className="bg-game-bg border border-game-border rounded-lg px-2 py-1 text-xs text-game-text focus:outline-none focus:border-game-blue cursor-pointer">
+                    <select value={p.role || 'hider'} onChange={(e) => setPlayerRole(sessionId, p.uid, e.target.value)} aria-label={`Rolle von ${p.name}`}
+                      className="field" style={{ width: 'auto', minHeight: 40, padding: '0 10px', fontSize: '0.85rem', fontWeight: 600, color: p.role === 'seeker' ? '#FCA5A5' : '#86EFAC' }}>
                       <option value="hider">Hider</option>
                       <option value="seeker">Seeker</option>
                     </select>
                   ) : (
-                    <span className={`text-xs font-semibold px-2 py-1 rounded-full border ${p.role === 'seeker' ? 'border-game-red text-game-red' : 'border-game-green text-game-green'}`}>
+                    <span style={{
+                      fontSize: '0.8rem', fontWeight: 700, padding: '6px 12px', borderRadius: 999,
+                      color: p.role === 'seeker' ? '#FCA5A5' : '#86EFAC',
+                      background: p.role === 'seeker' ? 'rgba(239,68,68,0.14)' : 'rgba(34,197,94,0.14)',
+                      border: `1px solid ${p.role === 'seeker' ? 'rgba(239,68,68,0.4)' : 'rgba(34,197,94,0.4)'}`,
+                    }}>
                       {p.role === 'seeker' ? 'Seeker' : 'Hider'}
                     </span>
                   )}
                 </div>
-              </div>
+              </li>
             ))}
+          </ul>
+        </div>
+      </div>
+
+      {/* Bottom action */}
+      <div style={{ position: 'sticky', bottom: 0, marginTop: 16, paddingTop: 12, background: 'linear-gradient(180deg, rgba(13,17,23,0) 0%, #0D1117 40%)' }}>
+        {isHost ? (
+          <>
+            {roleHint && <p role="status" style={{ color: 'var(--text-soft)', fontSize: '0.85rem', textAlign: 'center', marginBottom: 10 }}>{roleHint}</p>}
+            <Button onClick={handleStart} disabled={!canStart} loading={starting}>
+              {starting ? 'Spiel wird gestartet…' : 'Spiel starten'}
+              {!starting && <Icon name="arrowRight" size={20} />}
+            </Button>
+          </>
+        ) : (
+          <div className="flex items-center justify-center gap-3" style={{ minHeight: 52, color: 'var(--text-soft)', fontSize: '0.95rem' }}>
+            <span className="animate-spin" style={{ width: 18, height: 18, border: '2px solid #3B82F6', borderTopColor: 'transparent', borderRadius: '50%' }} />
+            Warten auf den Host …
           </div>
-        </Card>
+        )}
       </div>
 
       {/* QR code modal */}
       {showQr && (
         <div
           onClick={() => setShowQr(false)}
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.8)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, animation: 'fadeIn 0.2s ease both' }}
+          role="dialog"
+          aria-modal="true"
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.82)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, animation: 'fadeIn 0.2s ease both' }}
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{ backgroundColor: 'white', borderRadius: 20, padding: 28, textAlign: 'center', animation: 'scaleIn 0.22s ease both' }}
-          >
-            <QRCodeSVG value={meta.code} size={200} />
-            <p style={{ color: '#0D1117', fontWeight: 800, fontSize: '1.5rem', letterSpacing: '0.3em', marginTop: 16 }}>{meta.code}</p>
-            <p style={{ color: '#6B7280', fontSize: '0.8rem', marginTop: 6 }}>In der App scannen zum Beitreten</p>
+          <div onClick={(e) => e.stopPropagation()} style={{ backgroundColor: '#fff', borderRadius: 24, padding: 28, textAlign: 'center', animation: 'scaleIn 0.22s var(--ease-out) both' }}>
+            <QRCodeSVG value={meta.code} size={208} />
+            <p className="font-display tnum" style={{ color: '#0D1117', fontWeight: 800, fontSize: '1.75rem', letterSpacing: '0.2em', marginTop: 16 }}>{meta.code}</p>
+            <p style={{ color: '#57606A', fontSize: '0.85rem', marginTop: 6 }}>In der App unter „Spiel beitreten“ scannen</p>
           </div>
         </div>
       )}
-
-      <div className="mt-4">
-        {isHost ? (
-          <div className="flex flex-col gap-2">
-            {!canStart && (
-              <p className="text-game-muted text-xs text-center mb-1">
-                {randomRoles ? 'Mind. 2 Spieler erforderlich' : 'Mind. 1 Hider und 1 Seeker erforderlich'}
-              </p>
-            )}
-            <Button onClick={handleStart} disabled={!canStart || starting}
-              style={canStart && !starting ? { animation: 'startGlow 1.8s ease-in-out infinite' } : {}}>
-              {starting ? 'Spiel wird gestartet...' : 'Spiel starten'}
-            </Button>
-            <style>{`
-              @keyframes startGlow {
-                0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0.5); }
-                50%       { box-shadow: 0 0 0 10px rgba(59,130,246,0); }
-              }
-            `}</style>
-          </div>
-        ) : (
-          <div className="text-center py-4">
-            <div className="w-6 h-6 border-2 border-game-blue border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            <p className="text-game-muted text-sm">Warten auf Host...</p>
-          </div>
-        )}
-      </div>
-    </div>
+    </ScreenBg>
   );
 }
 

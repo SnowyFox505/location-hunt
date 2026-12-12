@@ -4,15 +4,8 @@ import jsQR from 'jsqr';
 import { useAuth } from '../contexts/AuthContext';
 import { useSession } from '../hooks/useSession';
 import Button from '../components/UI/Button';
-
-const GLASS = {
-  background: 'rgba(22,27,34,0.72)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-  border: '1px solid rgba(48,54,61,0.8)',
-  borderRadius: 16,
-  padding: '24px',
-};
+import ScreenBg, { PageHeader } from '../components/UI/ScreenBg';
+import Icon from '../components/UI/Icon';
 
 function QrScanner({ onCode, onClose }) {
   const videoRef = useRef(null);
@@ -62,28 +55,33 @@ function QrScanner({ onCode, onClose }) {
     };
   }, []);
 
+  const corner = (pos) => ({
+    position: 'absolute', width: 36, height: 36, borderColor: '#60A5FA', borderStyle: 'solid', borderWidth: 0, ...pos,
+  });
+
   return (
     <div
-      style={{ position: 'fixed', inset: 0, zIndex: 2000, backgroundColor: 'rgba(0,0,0,0.95)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', animation: 'fadeIn 0.2s ease both' }}
+      role="dialog"
+      aria-label="QR-Code scannen"
+      style={{ position: 'fixed', inset: 0, zIndex: 2000, backgroundColor: 'rgba(5,8,12,0.96)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 24, animation: 'fadeIn 0.2s ease both' }}
     >
-      <p className="text-white font-bold text-lg mb-5">QR-Code scannen</p>
+      <h2 className="font-display text-white font-bold" style={{ fontSize: '1.4rem', marginBottom: 20 }}>QR-Code scannen</h2>
 
       {camError ? (
-        <p className="text-game-red text-sm text-center px-8">{camError}</p>
+        <p role="alert" style={{ color: '#FCA5A5', fontSize: '0.95rem', textAlign: 'center', maxWidth: 280 }}>{camError}</p>
       ) : (
         <div style={{ position: 'relative', width: 280, height: 280 }}>
           <video ref={videoRef} playsInline muted style={{ display: 'none' }} />
-          <canvas ref={canvasRef} style={{ width: 280, height: 280, borderRadius: 16, objectFit: 'cover' }} />
-          {/* Scan frame overlay */}
-          <div style={{ position: 'absolute', inset: 0, border: '3px solid #3B82F6', borderRadius: 16, pointerEvents: 'none' }} />
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-            <div style={{ width: 160, height: 160, border: '2px solid rgba(59,130,246,0.6)', borderRadius: 8 }} />
-          </div>
+          <canvas ref={canvasRef} style={{ width: 280, height: 280, borderRadius: 20, objectFit: 'cover', background: '#0D1117' }} />
+          <div style={corner({ top: 8, left: 8, borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 16 })} />
+          <div style={corner({ top: 8, right: 8, borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 16 })} />
+          <div style={corner({ bottom: 8, left: 8, borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 16 })} />
+          <div style={corner({ bottom: 8, right: 8, borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 16 })} />
         </div>
       )}
 
-      <p className="text-game-muted text-sm mt-5 mb-6">Halte den QR-Code aus der Lobby in die Kamera</p>
-      <button onClick={onClose} style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.95rem', cursor: 'pointer', background: 'none', border: 'none' }}>
+      <p style={{ color: 'var(--text-soft)', fontSize: '0.92rem', margin: '20px 0 24px', textAlign: 'center' }}>Halte den QR-Code aus der Lobby in die Kamera</p>
+      <button onClick={onClose} className="press" style={{ minHeight: 48, padding: '0 28px', borderRadius: 14, color: '#fff', fontWeight: 600, border: '1px solid var(--line-strong)' }}>
         Abbrechen
       </button>
     </div>
@@ -127,96 +125,55 @@ export default function JoinPage() {
     <>
       {showScanner && <QrScanner onCode={handleScanned} onClose={() => setShowScanner(false)} />}
 
-      <div style={{
-        position: 'fixed', inset: 0,
-        backgroundImage: 'url(/bg-home.png)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundRepeat: 'no-repeat',
-      }}>
-        <div style={{
-          position: 'absolute', inset: 0,
-          background: 'linear-gradient(160deg, rgba(13,17,23,0.45) 0%, rgba(13,17,23,0.72) 50%, rgba(13,17,23,0.92) 100%)',
-          pointerEvents: 'none',
-        }} />
+      <ScreenBg>
+        <PageHeader title="Spiel beitreten" onBack={() => navigate('/home')} />
 
-        <div className="pt-safe relative flex flex-col h-full px-4 py-6 max-w-sm mx-auto w-full overflow-y-auto" style={{ zIndex: 1 }}>
-          <div className="flex items-center gap-3 mb-8">
-            <button onClick={() => navigate('/home')} style={{ color: 'rgba(255,255,255,0.7)', fontSize: 22, lineHeight: 1 }} className="cursor-pointer">←</button>
-            <h1 className="text-white font-bold text-xl" style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}>Spiel beitreten</h1>
-          </div>
+        <div className="surface rise" style={{ '--i': 1, padding: 20, marginTop: 16 }}>
+          <label htmlFor="join-code" className="label">Session-Code</label>
+          <input
+            id="join-code"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 6))}
+            onKeyDown={(e) => e.key === 'Enter' && code.trim() && handleJoin()}
+            placeholder="XK92PL"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            className="field font-display tnum"
+            style={{ textAlign: 'center', fontSize: '2rem', fontWeight: 800, letterSpacing: '0.28em', minHeight: 72, paddingLeft: '0.28em' }}
+          />
 
-          <div style={GLASS}>
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1">
-                <label style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.875rem', fontWeight: 500 }}>
-                  Session-Code
-                </label>
-                <input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 6))}
-                  placeholder="XK92PL"
-                  autoComplete="off"
-                  style={{
-                    background: 'rgba(13,17,23,0.6)',
-                    border: '1px solid rgba(48,54,61,0.8)',
-                    borderRadius: 12,
-                    padding: '16px',
-                    color: 'white',
-                    letterSpacing: '0.3em',
-                    textAlign: 'center',
-                    fontSize: '1.5rem',
-                    fontWeight: 700,
-                    outline: 'none',
-                    width: '100%',
-                    minHeight: 64,
-                    caretColor: '#3B82F6',
-                  }}
-                  onFocus={(e) => (e.target.style.borderColor = 'rgba(59,130,246,0.8)')}
-                  onBlur={(e) => (e.target.style.borderColor = 'rgba(48,54,61,0.8)')}
-                />
-              </div>
-
-              {/* QR scanner button */}
-              <button
-                onClick={() => setShowScanner(true)}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                  padding: '12px', borderRadius: 12,
-                  background: 'rgba(59,130,246,0.1)',
-                  border: '1px solid rgba(59,130,246,0.35)',
-                  color: '#60A5FA', fontWeight: 600, fontSize: '0.9rem',
-                  cursor: 'pointer', transition: 'all 0.15s',
-                }}
-              >
-                <span style={{ fontSize: 18 }}>📷</span>
-                QR-Code scannen
-              </button>
-
-              {error && (
-                <div
-                  key={error}
-                  style={{
-                    background: 'rgba(239,68,68,0.15)',
-                    border: '1px solid rgba(239,68,68,0.5)',
-                    borderRadius: 10,
-                    padding: '12px 16px',
-                    color: '#fca5a5',
-                    fontSize: '0.875rem',
-                    animation: 'shake 0.42s ease both',
-                  }}
-                >
-                  {error}
-                </div>
-              )}
-
-              <Button onClick={handleJoin} disabled={loading || !code.trim()}>
-                {loading ? 'Wird beigetreten...' : 'Beitreten'}
-              </Button>
+          {error && (
+            <div
+              key={error}
+              role="alert"
+              style={{
+                marginTop: 14, background: 'rgba(239,68,68,0.14)', border: '1px solid rgba(239,68,68,0.5)',
+                borderRadius: 12, padding: '12px 14px', color: '#FCA5A5', fontSize: '0.9rem', animation: 'shake 0.42s ease both',
+              }}
+            >
+              {error}
             </div>
+          )}
+
+          <div style={{ marginTop: 16 }}>
+            <Button onClick={handleJoin} disabled={!code.trim()} loading={loading}>
+              Beitreten
+            </Button>
           </div>
+
+          <div className="flex items-center gap-3" style={{ margin: '18px 0', color: 'var(--text-faint)', fontSize: '0.8rem' }}>
+            <span style={{ flex: 1, height: 1, background: 'var(--line)' }} />
+            oder
+            <span style={{ flex: 1, height: 1, background: 'var(--line)' }} />
+          </div>
+
+          <Button variant="secondary" onClick={() => setShowScanner(true)}>
+            <Icon name="camera" size={20} />
+            QR-Code scannen
+          </Button>
         </div>
-      </div>
+      </ScreenBg>
     </>
   );
 }

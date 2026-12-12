@@ -14,6 +14,15 @@
   --color-game-orange: #F97316;
   --color-game-red: #EF4444;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin.woff2') format('woff2');
 }
 
 *, *::before, *::after {
@@ -189,4 +198,116 @@ html, body, #root {
 @keyframes joinFlash {
   0%,100% { background-color: transparent; }
   30%     { background-color: rgba(34,197,94,0.18); }
+}
+
+/* ── Design layer: non-game screens ───────────────────── */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --surface: rgba(22, 27, 34, 0.88);
+  --surface-raised: rgba(30, 36, 45, 0.92);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --text-soft: #AAB4C0;      /* secondary text, ≥7:1 on surface */
+  --text-faint: #8B949E;     /* tertiary, ≥4.8:1 on surface */
+}
+
+::selection { background: rgba(59, 130, 246, 0.45); color: #fff; }
+input, textarea { caret-color: #60A5FA; }
+
+:focus-visible {
+  outline: 2px solid #60A5FA;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+input:focus-visible, select:focus-visible { outline-offset: 0; }
+
+* { scrollbar-width: thin; scrollbar-color: #30363D transparent; }
+
+.font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Surfaces */
+.surface {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 12px 28px -14px rgba(0,0,0,0.7);
+}
+.surface-flat {
+  background: rgba(13, 17, 23, 0.55);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+/* Fields */
+.field {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  background: rgba(13, 17, 23, 0.7);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  color: #E6EDF3;
+  font-size: 1rem;
+  transition: border-color 0.18s var(--ease-out), background 0.18s var(--ease-out);
+}
+.field::placeholder { color: #6E7681; }
+.field:hover { border-color: rgba(255,255,255,0.26); }
+.field:focus { border-color: #3B82F6; background: rgba(13, 17, 23, 0.9); outline: none; }
+
+/* Option chips (duration pickers etc.) */
+.chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  background: rgba(13, 17, 23, 0.55);
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+  transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), color 0.18s var(--ease-out), transform 0.12s var(--ease-out);
+}
+.chip:hover { border-color: rgba(96,165,250,0.6); color: #fff; }
+.chip:active { transform: scale(0.96); }
+.chip[aria-pressed='true'] { background: #3B82F6; border-color: #3B82F6; color: #fff; }
+
+/* Pressable */
+.press { transition: transform 0.14s var(--ease-out), border-color 0.18s var(--ease-out), background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out); cursor: pointer; }
+.press:active { transform: scale(0.975); }
+
+.icon-btn {
+  width: 44px; height: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 12px;
+  color: var(--text-soft);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out);
+}
+.icon-btn:hover { background: rgba(255,255,255,0.07); color: #fff; }
+
+.label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  margin-bottom: 8px;
+}
+
+/* One authored entrance: staggered rise */
+.rise { opacity: 0; animation: rise 0.6s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.55); }
+  100% { box-shadow: 0 0 0 10px rgba(34,197,94,0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; opacity: 1; }
 }

@@ -5,32 +5,11 @@ import { useSession } from '../hooks/useSession';
 import { useZones } from '../hooks/useZones';
 import ZoneDrawer from '../components/Map/ZoneDrawer';
 import Button from '../components/UI/Button';
+import ScreenBg from '../components/UI/ScreenBg';
+import Icon from '../components/UI/Icon';
 
 const GAME_DURATION_OPTIONS = [5, 10, 15, 20, 30, 45, 60];
 const HIDING_DURATION_OPTIONS = [1, 2, 3, 5, 10];
-
-const GLASS_CARD = {
-  background: 'rgba(22,27,34,0.72)',
-  backdropFilter: 'blur(16px)',
-  WebkitBackdropFilter: 'blur(16px)',
-  border: '1px solid rgba(48,54,61,0.8)',
-  borderRadius: 16,
-  padding: '20px',
-};
-
-function optionBtn(active) {
-  return {
-    padding: '8px 16px',
-    borderRadius: 12,
-    fontSize: '0.875rem',
-    fontWeight: 600,
-    border: active ? '1px solid #3B82F6' : '1px solid rgba(48,54,61,0.8)',
-    background: active ? '#3B82F6' : 'rgba(13,17,23,0.45)',
-    color: active ? 'white' : 'rgba(255,255,255,0.5)',
-    cursor: 'pointer',
-    transition: 'all 0.15s',
-  };
-}
 
 function ZoneLibrary({ uid, currentPolygon, onLoad, onClose }) {
   const { zones, loading, saveZone, deleteZone, generateShareCode, importByCode } = useZones(uid);
@@ -87,17 +66,17 @@ function ZoneLibrary({ uid, currentPolygon, onLoad, onClose }) {
       />
       <div style={{
         position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 2001,
-        backgroundColor: '#161B22', borderTop: '1px solid #30363D',
+        backgroundColor: '#161B22', borderTop: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 -20px 40px -20px rgba(0,0,0,0.6)',
         borderRadius: '20px 20px 0 0', maxHeight: '75vh',
         display: 'flex', flexDirection: 'column',
-        animation: 'slideInUp 0.3s ease both',
+        animation: 'slideInUp 0.35s var(--ease-out) both',
       }}>
         <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 4px' }}>
           <div style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: '#30363D' }} />
         </div>
         <div className="flex items-center justify-between px-4 pb-3">
-          <h2 className="text-game-text font-bold text-lg">Zonen-Bibliothek</h2>
-          <button onClick={onClose} className="text-game-muted hover:text-game-text cursor-pointer text-xl">✕</button>
+          <h2 className="font-display text-game-text font-bold text-lg">Zonen-Bibliothek</h2>
+          <button onClick={onClose} className="icon-btn" aria-label="Schließen"><Icon name="x" size={20} /></button>
         </div>
         <div className="flex mx-4 mb-3 bg-game-bg rounded-xl p-1">
           {[['my', 'Meine Zonen'], ['import', 'Importieren']].map(([key, label]) => (
@@ -150,14 +129,14 @@ function ZoneLibrary({ uid, currentPolygon, onLoad, onClose }) {
                   <div className="flex gap-2">
                     <button
                       onClick={() => { onLoad(zone.polygon, zone.name); onClose(); }}
-                      className="flex-1 py-1.5 bg-game-blue rounded-lg text-white text-xs font-semibold cursor-pointer"
+                      className="flex-1 py-2 bg-game-blue rounded-lg text-white text-xs font-semibold cursor-pointer min-h-[40px]"
                     >
                       Laden
                     </button>
                     <button
                       onClick={() => handleShare(zone.id)}
                       disabled={generatingCode === zone.id}
-                      className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
+                      className={`flex-1 py-2 min-h-[40px] rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
                         copiedCode === zone.id
                           ? 'bg-game-green/20 border-game-green text-game-green'
                           : 'border-game-border text-game-muted hover:border-game-blue'
@@ -167,9 +146,10 @@ function ZoneLibrary({ uid, currentPolygon, onLoad, onClose }) {
                     </button>
                     <button
                       onClick={() => deleteZone(zone.id)}
-                      className="px-3 py-1.5 rounded-lg text-game-red border border-game-border hover:border-game-red text-xs cursor-pointer"
+                      aria-label={`Zone ${zone.name} löschen`}
+                      className="px-3 py-1.5 rounded-lg text-game-red border border-game-border hover:border-game-red text-xs cursor-pointer flex items-center"
                     >
-                      ✕
+                      <Icon name="trash" size={16} />
                     </button>
                   </div>
                   {zone.shareCode && copiedCode !== zone.id && (
@@ -199,6 +179,39 @@ function ZoneLibrary({ uid, currentPolygon, onLoad, onClose }) {
     </>
   );
 }
+
+const STEP_TITLES = ['Modus', 'Einstellungen', 'Zone'];
+const ProgressDots = ({ current }) => (
+  <div className="flex items-center gap-2" role="img" aria-label={`Schritt ${current} von 3: ${STEP_TITLES[current - 1]}`}>
+    <span className="tnum" style={{ color: 'var(--text-soft)', fontSize: '0.8rem', fontWeight: 600 }}>{current} / 3</span>
+    <div className="flex gap-1.5">
+      {[1, 2, 3].map((n) => (
+        <div key={n} style={{
+          width: n === current ? 22 : 8, height: 8, borderRadius: 4,
+          background: n <= current ? '#3B82F6' : 'rgba(255,255,255,0.16)',
+          transition: 'all 0.3s var(--ease-out)',
+        }} />
+      ))}
+    </div>
+  </div>
+);
+
+const StepHeader = ({ title, onBack, current }) => (
+  <div className="flex items-center gap-1 rise" style={{ minHeight: 56, marginLeft: -8 }}>
+    <button onClick={onBack} className="icon-btn" aria-label="Zurück"><Icon name="arrowLeft" size={22} /></button>
+    <h1 className="font-display text-white font-bold" style={{ fontSize: '1.375rem', marginLeft: 4 }}>{title}</h1>
+    <div className="ml-auto" style={{ marginRight: 8 }}><ProgressDots current={current} /></div>
+  </div>
+);
+
+const SettingGroup = ({ title, hint, i, children }) => (
+  <section className="surface rise" style={{ '--i': i, padding: 18 }}>
+    <h2 className="font-display text-white" style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: 12 }}>{title}</h2>
+    {children}
+    {hint && <p style={{ color: 'var(--text-soft)', fontSize: '0.85rem', marginTop: 10, lineHeight: 1.5 }}>{hint}</p>}
+  </section>
+);
+
 
 export default function CreatePage() {
   const [step, setStep] = useState(1);
@@ -243,437 +256,231 @@ export default function CreatePage() {
 
   const modes = [
     {
-      key: 'classic', icon: '🎮', label: 'Klassisch',
+      key: 'classic', icon: 'gamepad', label: 'Klassisch',
       tagline: 'Das originale GPS-Versteckspiel',
       desc: 'Das originale Versteckspiel — Hider verstecken sich, Seeker spüren sie per GPS-Pings auf. Wer zuerst alle Hider findet, gewinnt.',
-      available: true,
     },
     {
-      key: 'zombie', icon: '🧟', label: 'Zombie',
+      key: 'zombie', icon: 'skull', label: 'Zombie',
       tagline: 'Wer gefangen wird, jagt mit',
       desc: 'Einmal gefangen, immer auf der falschen Seite. Wer als Hider geschnappt wird, wechselt sofort die Seite und jagt von nun an seine ehemaligen Mitspieler. Das Gleichgewicht kann in Sekunden kippen – aus einem Seeker werden zwei, aus zwei werden vier. Das Spiel endet wenn der letzte freie Hider gefangen ist oder die Zeit abläuft.',
-      available: true,
     },
     {
-      key: 'shrink', icon: '🌀', label: 'Schrumpfzone',
+      key: 'shrink', icon: 'shrink', label: 'Schrumpfzone',
       tagline: 'Die Zone wird immer enger',
       desc: 'Die Zone gibt euch keine Zeit zum Entspannen. Alle 2 Minuten zieht sich die Spielzone zusammen – unaufhaltsam, wie bei Battle Royale. Wer außerhalb der neuen Zone erwischt wird, ist für alle Spieler sichtbar. Je länger das Spiel dauert, desto enger wird es – und desto schwieriger wird es sich zu verstecken.',
-      available: true,
     },
     {
-      key: 'ghost', icon: '👻', label: 'Unsichtbar',
-      tagline: 'Kein Ping — nur ein Radar',
+      key: 'ghost', icon: 'ghost', label: 'Unsichtbar',
+      tagline: 'Kein Ping, nur ein Radar',
       desc: 'Vergiss alles was du über Pings weißt. Im Unsichtbar-Modus gibt es keine Positionshinweise, keine Koordinaten, keine Hilfe. Seeker haben nur ein pulsierendes Näherungs-Radar – es wird schneller je näher ein Hider ist, aber verrät keine Richtung. Reines Instinkt-Spiel. Hider gewinnen automatisch wenn die Zeit abläuft – sie müssen nur lange genug durchhalten.',
-      available: true,
     },
     {
-      key: 'abilities', icon: '⚡', label: 'Fähigkeiten',
-      tagline: 'Sammle Punkte, kaufe Fähigkeiten',
+      key: 'abilities', icon: 'bolt', label: 'Fähigkeiten',
+      tagline: 'Punkte sammeln, Fähigkeiten kaufen',
       desc: 'Punkte sammeln, taktisch einsetzen. Hider verdienen Punkte fürs Überleben und Bewegen – Seeker fürs Jagen und Fangen. Mit Punkten kaufst du dir Einmal-Fähigkeiten: als Hider einen Fake-Ping setzen oder dich unsichtbar machen, als Seeker einen Sofort-Ping auslösen oder einen Richtungspfeil zum nächsten Hider aktivieren.',
-      available: true,
     },
   ];
 
   const activeInfoMode = openInfo ? modes.find((m) => m.key === openInfo) : null;
 
-  const BG = (
-    <>
-      <div style={{
-        position: 'absolute', inset: 0,
-        backgroundImage: 'url(/bg-home.png)',
-        backgroundSize: 'cover', backgroundPosition: 'center',
-        backgroundRepeat: 'no-repeat',
-      }} />
-      <div style={{
-        position: 'absolute', inset: 0,
-        background: 'linear-gradient(160deg, rgba(13,17,23,0.5) 0%, rgba(13,17,23,0.75) 50%, rgba(13,17,23,0.95) 100%)',
-        pointerEvents: 'none',
-      }} />
-    </>
-  );
-
-  const ProgressDots = ({ current }) => (
-    <div className="flex gap-1.5">
-      {[1, 2, 3].map((s) => (
-        <div key={s} style={{
-          width: s === current ? 20 : 8, height: 8, borderRadius: 4,
-          background: s <= current ? '#3B82F6' : 'rgba(48,54,61,0.8)',
-          transition: 'all 0.3s ease',
-        }} />
-      ))}
-    </div>
-  );
-
   return (
     <>
-      {/* ── Mode info popup (shared across all steps) ── */}
+      {/* ── Mode info popup ── */}
       {activeInfoMode && (
         <div
           onClick={() => setOpenInfo(null)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', animation: 'fadeIn 0.2s ease both' }}
+          role="dialog"
+          aria-modal="true"
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.78)', zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, animation: 'fadeIn 0.2s ease both' }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            style={{
-              position: 'relative', width: '100%', maxWidth: 320,
-              background: '#161B22', border: '1px solid #30363D', borderRadius: 20,
-              padding: 24, boxShadow: '0 24px 64px rgba(0,0,0,0.7)',
-              animation: 'scaleIn 0.22s ease both',
-            }}
+            style={{ position: 'relative', width: '100%', maxWidth: 340, background: '#161B22', border: '1px solid var(--line-strong)', borderRadius: 22, padding: 24, boxShadow: '0 28px 64px -16px rgba(0,0,0,0.8)', animation: 'scaleIn 0.22s var(--ease-out) both' }}
           >
-            <button
-              onClick={() => setOpenInfo(null)}
-              style={{
-                position: 'absolute', top: 12, right: 12,
-                width: 28, height: 28, borderRadius: '50%',
-                background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)',
-                color: 'rgba(255,255,255,0.7)', fontSize: 14, cursor: 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}
-            >✕</button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-              <span style={{ fontSize: '2rem' }}>{activeInfoMode.icon}</span>
-              <div>
-                <div style={{ color: 'white', fontWeight: 700, fontSize: '1.05rem' }}>{activeInfoMode.label}</div>
-                {!activeInfoMode.available && (
-                  <div style={{ color: '#F97316', fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                    Demnächst
-                  </div>
-                )}
-              </div>
+            <button onClick={() => setOpenInfo(null)} className="icon-btn" aria-label="Schließen" style={{ position: 'absolute', top: 8, right: 8 }}>
+              <Icon name="x" size={18} />
+            </button>
+            <div className="flex items-center gap-3" style={{ marginBottom: 14 }}>
+              <span style={{ width: 48, height: 48, borderRadius: 14, background: 'rgba(59,130,246,0.18)', color: '#93C5FD', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={activeInfoMode.icon} size={26} />
+              </span>
+              <h2 className="font-display text-white" style={{ fontWeight: 800, fontSize: '1.3rem' }}>{activeInfoMode.label}</h2>
             </div>
-            <p style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.85rem', lineHeight: 1.65, margin: 0 }}>
-              {activeInfoMode.desc}
-            </p>
+            <p style={{ color: '#C9D1D9', fontSize: '0.92rem', lineHeight: 1.65, margin: 0 }}>{activeInfoMode.desc}</p>
           </div>
         </div>
       )}
 
-      {/* ── Step 1: Game mode selection ── */}
+      {/* ── Step 1: mode ── */}
       {step === 1 && (
-        <div style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
-          {BG}
-          <div className="relative flex flex-col h-full max-w-sm mx-auto w-full" style={{ zIndex: 1 }}>
-
-            {/* Header */}
-            <div className="pt-safe px-4 py-5 flex items-center justify-between shrink-0">
-              <button
-                onClick={() => navigate('/home')}
-                style={{ color: 'rgba(255,255,255,0.65)', fontSize: 20, lineHeight: 1 }}
-                className="cursor-pointer"
-              >←</button>
-              <ProgressDots current={1} />
-            </div>
-
-            {/* Title */}
-            <div className="px-6 pb-6 shrink-0" style={{ animation: 'fadeInUp 0.4s ease both' }}>
-              <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.8rem', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 6 }}>
-                Spielmodus
-              </p>
-              <h1 style={{ color: 'white', fontSize: '1.75rem', fontWeight: 800, lineHeight: 1.2, textShadow: '0 2px 12px rgba(0,0,0,0.5)' }}>
-                Welchen Modus<br />möchtest du spielen?
-              </h1>
-            </div>
-
-            {/* Mode grid */}
-            <div className="flex-1 overflow-y-auto px-4 pb-4 flex flex-col gap-3">
-
-              {/* Klassisch — full width horizontal card */}
-              {(() => {
-                const { key, icon, label, tagline } = modes[0];
-                const selected = gameMode === key;
-                return (
-                  <div style={{ animation: 'fadeInUp 0.4s 0.1s ease both', opacity: 0, position: 'relative' }}>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setOpenInfo(key); }}
-                      style={{
-                        position: 'absolute', top: 10, right: 10, zIndex: 2,
-                        width: 22, height: 22, borderRadius: '50%',
-                        background: 'rgba(59,130,246,0.22)', border: '1.5px solid rgba(59,130,246,0.6)',
-                        color: '#93C5FD', fontSize: 11, fontStyle: 'italic', fontWeight: 700,
-                        cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      }}
-                    >i</button>
-                    {selected && (
-                      <div style={{
-                        position: 'absolute', top: 10, left: 12, zIndex: 2,
-                        width: 18, height: 18, borderRadius: '50%', background: '#3B82F6',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: 10, color: 'white', fontWeight: 700,
-                      }}>✓</div>
-                    )}
-                    <button
-                      onClick={() => setGameMode(key)}
-                      style={{
-                        width: '100%', borderRadius: 16, padding: '18px 48px 18px 20px',
-                        border: `2px solid ${selected ? '#3B82F6' : 'rgba(48,54,61,0.7)'}`,
-                        background: selected ? 'rgba(59,130,246,0.14)' : 'rgba(22,27,34,0.72)',
-                        boxShadow: selected ? '0 0 0 3px rgba(59,130,246,0.18), 0 4px 20px rgba(0,0,0,0.4)' : '0 4px 16px rgba(0,0,0,0.3)',
-                        backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
-                        cursor: 'pointer', transition: 'all 0.18s',
-                        display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 16, textAlign: 'left',
-                      }}
-                    >
-                      <span style={{ fontSize: '2.6rem', lineHeight: 1, flexShrink: 0 }}>{icon}</span>
-                      <div>
-                        <div style={{ color: 'white', fontWeight: 700, fontSize: '1rem', marginBottom: 4 }}>{label}</div>
-                        <div style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.75rem', lineHeight: 1.4 }}>{tagline}</div>
-                      </div>
-                    </button>
-                  </div>
-                );
-              })()}
-
-              {/* Zombie + Schrumpfzone — 2 col */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                {modes.slice(1, 3).map(({ key, icon, label, tagline }, i) => {
-                  const selected = gameMode === key;
-                  return (
-                    <div key={key} style={{ animation: `fadeInUp 0.4s ${0.17 + i * 0.07}s ease both`, opacity: 0, position: 'relative' }}>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setOpenInfo(key); }}
-                        style={{
-                          position: 'absolute', top: 8, right: 8, zIndex: 2,
-                          width: 22, height: 22, borderRadius: '50%',
-                          background: 'rgba(59,130,246,0.22)', border: '1.5px solid rgba(59,130,246,0.6)',
-                          color: '#93C5FD', fontSize: 11, fontStyle: 'italic', fontWeight: 700,
-                          cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}
-                      >i</button>
-                      {selected && (
-                        <div style={{
-                          position: 'absolute', top: 8, left: 10, zIndex: 2,
-                          width: 18, height: 18, borderRadius: '50%', background: '#3B82F6',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          fontSize: 10, color: 'white', fontWeight: 700,
-                        }}>✓</div>
-                      )}
-                      <button
-                        onClick={() => setGameMode(key)}
-                        style={{
-                          width: '100%', minHeight: 130,
-                          borderRadius: 16, padding: '18px 10px 14px',
-                          border: `2px solid ${selected ? '#3B82F6' : 'rgba(48,54,61,0.7)'}`,
-                          background: selected ? 'rgba(59,130,246,0.14)' : 'rgba(22,27,34,0.72)',
-                          boxShadow: selected ? '0 0 0 3px rgba(59,130,246,0.18), 0 4px 20px rgba(0,0,0,0.4)' : '0 4px 16px rgba(0,0,0,0.3)',
-                          backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
-                          cursor: 'pointer', transition: 'all 0.18s',
-                          display: 'flex', flexDirection: 'column',
-                          alignItems: 'center', justifyContent: 'center', gap: 6, textAlign: 'center',
-                        }}
-                      >
-                        <span style={{ fontSize: '2.2rem', lineHeight: 1 }}>{icon}</span>
-                        <span style={{ color: 'white', fontWeight: 700, fontSize: '0.88rem' }}>{label}</span>
-                        <span style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.68rem', lineHeight: 1.35 }}>{tagline}</span>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Unsichtbar + Fähigkeiten — 2 col */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                {modes.slice(3).map(({ key, icon, label, tagline }, i) => {
-                  const selected = gameMode === key;
-                  return (
-                    <div key={key} style={{ animation: `fadeInUp 0.4s ${0.31 + i * 0.07}s ease both`, opacity: 0, position: 'relative' }}>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setOpenInfo(key); }}
-                        style={{
-                          position: 'absolute', top: 8, right: 8, zIndex: 2,
-                          width: 22, height: 22, borderRadius: '50%',
-                          background: 'rgba(59,130,246,0.22)', border: '1.5px solid rgba(59,130,246,0.6)',
-                          color: '#93C5FD', fontSize: 11, fontStyle: 'italic', fontWeight: 700,
-                          cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}
-                      >i</button>
-                      {selected && (
-                        <div style={{
-                          position: 'absolute', top: 8, left: 10, zIndex: 2,
-                          width: 18, height: 18, borderRadius: '50%', background: '#3B82F6',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          fontSize: 10, color: 'white', fontWeight: 700,
-                        }}>✓</div>
-                      )}
-                      <button
-                        onClick={() => setGameMode(key)}
-                        style={{
-                          width: '100%', minHeight: 130,
-                          borderRadius: 16, padding: '18px 10px 14px',
-                          border: `2px solid ${selected ? '#3B82F6' : 'rgba(48,54,61,0.7)'}`,
-                          background: selected ? 'rgba(59,130,246,0.14)' : 'rgba(22,27,34,0.72)',
-                          boxShadow: selected ? '0 0 0 3px rgba(59,130,246,0.18), 0 4px 20px rgba(0,0,0,0.4)' : '0 4px 16px rgba(0,0,0,0.3)',
-                          backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
-                          cursor: 'pointer', transition: 'all 0.18s',
-                          display: 'flex', flexDirection: 'column',
-                          alignItems: 'center', justifyContent: 'center', gap: 6, textAlign: 'center',
-                        }}
-                      >
-                        <span style={{ fontSize: '2.2rem', lineHeight: 1 }}>{icon}</span>
-                        <span style={{ color: 'white', fontWeight: 700, fontSize: '0.88rem' }}>{label}</span>
-                        <span style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.68rem', lineHeight: 1.35 }}>{tagline}</span>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-
-            </div>
-
-            {/* Auswählen button */}
-            <div className="px-4 py-5 shrink-0" style={{ animation: 'fadeInUp 0.4s 0.48s ease both', opacity: 0 }}>
-              <Button onClick={() => setStep(2)}>
-                Auswählen →
-              </Button>
-            </div>
+        <ScreenBg>
+          <div className="flex items-center gap-1 rise" style={{ minHeight: 56, marginLeft: -8 }}>
+            <button onClick={() => navigate('/home')} className="icon-btn" aria-label="Zurück zur Startseite"><Icon name="arrowLeft" size={22} /></button>
+            <div className="ml-auto" style={{ marginRight: 8 }}><ProgressDots current={1} /></div>
           </div>
-        </div>
+
+          <h1 className="font-display text-white rise" style={{ '--i': 1, fontSize: 'clamp(1.9rem, 9vw, 2.3rem)', fontWeight: 800, lineHeight: 1.08, margin: '8px 0 20px', textWrap: 'balance' }}>
+            Welchen Modus spielt ihr?
+          </h1>
+
+          <div role="radiogroup" aria-label="Spielmodus" className="flex flex-col gap-2.5 flex-1">
+            {modes.map(({ key, icon, label, tagline }, i) => {
+              const selected = gameMode === key;
+              return (
+                <div key={key} className="rise relative" style={{ '--i': i + 2 }}>
+                  <button
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setGameMode(key)}
+                    className="press w-full flex items-center gap-4 text-left"
+                    style={{
+                      padding: '14px 60px 14px 14px', borderRadius: 18, minHeight: 76,
+                      background: selected ? 'rgba(59,130,246,0.16)' : 'var(--surface)',
+                      border: `1.5px solid ${selected ? '#3B82F6' : 'var(--line)'}`,
+                      boxShadow: selected ? '0 12px 28px -14px rgba(59,130,246,0.7)' : '0 12px 28px -18px rgba(0,0,0,0.8)',
+                    }}
+                  >
+                    <span style={{
+                      position: 'relative', width: 48, height: 48, borderRadius: 14, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      background: selected ? '#3B82F6' : 'rgba(255,255,255,0.07)', color: selected ? '#fff' : '#C9D1D9',
+                      transition: 'background 0.2s var(--ease-out)',
+                    }}>
+                      <Icon name={icon} size={24} />
+                      {selected && (
+                        <span style={{ position: 'absolute', left: 38, top: 38, width: 20, height: 20, borderRadius: '50%', background: '#fff', color: '#2563EB', border: '2px solid #0D1117', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <Icon name="check" size={12} strokeWidth={3.5} />
+                        </span>
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-display text-white" style={{ fontWeight: 700, fontSize: '1.1rem' }}>{label}</span>
+                      <span className="block" style={{ color: 'var(--text-soft)', fontSize: '0.85rem', marginTop: 2 }}>{tagline}</span>
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => setOpenInfo(key)}
+                    aria-label={`Details zu ${label}`}
+                    className="icon-btn"
+                    style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)' }}
+                  >
+                    <Icon name="info" size={20} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="rise" style={{ '--i': 8, position: 'sticky', bottom: 0, paddingTop: 16, background: 'linear-gradient(180deg, rgba(13,17,23,0) 0%, #0D1117 40%)' }}>
+            <Button onClick={() => setStep(2)}>
+              Weiter <Icon name="arrowRight" size={20} />
+            </Button>
+          </div>
+        </ScreenBg>
       )}
 
-      {/* ── Step 2: Settings ── */}
+      {/* ── Step 2: settings ── */}
       {step === 2 && (
-        <div style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
-          {BG}
-          <div className="relative flex flex-col h-full max-w-sm mx-auto w-full" style={{ zIndex: 1 }}>
-            {/* Header */}
-            <div
-              className="pt-safe px-4 py-5 flex items-center gap-3 shrink-0"
-              style={{ borderBottom: '1px solid rgba(48,54,61,0.5)' }}
-            >
-              <button
-                onClick={() => setStep(1)}
-                style={{ color: 'rgba(255,255,255,0.7)', fontSize: 20 }}
-                className="cursor-pointer"
-              >←</button>
-              <h1 className="text-white font-bold text-lg" style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}>
-                Einstellungen
-              </h1>
-              <div className="ml-auto">
-                <ProgressDots current={2} />
+        <ScreenBg>
+          <StepHeader title="Einstellungen" onBack={() => setStep(1)} current={2} />
+
+          <div className="flex flex-col gap-3 flex-1" style={{ marginTop: 8 }}>
+            <SettingGroup title="Spielzeit" i={1}>
+              <div className="flex flex-wrap gap-2">
+                {GAME_DURATION_OPTIONS.map((v) => (
+                  <button key={v} className="chip" aria-pressed={settings.gameDuration === v} onClick={() => setSettings((s) => ({ ...s, gameDuration: v }))}>{v} Min</button>
+                ))}
               </div>
-            </div>
+            </SettingGroup>
 
-            {/* Settings cards */}
-            <div className="flex-1 overflow-y-auto px-4 py-6 flex flex-col gap-5">
-
-              {/* Spielzeit */}
-              <div style={{ ...GLASS_CARD, animation: 'fadeInUp 0.4s 0.05s ease both', opacity: 0 }}>
-                <h2 className="text-white font-bold mb-4">Spielzeit</h2>
-                <div className="flex flex-wrap gap-2">
-                  {GAME_DURATION_OPTIONS.map((v) => (
-                    <button key={v} onClick={() => setSettings((s) => ({ ...s, gameDuration: v }))}
-                      style={optionBtn(settings.gameDuration === v)}>
-                      {v} Min
-                    </button>
-                  ))}
-                </div>
+            <SettingGroup title="Versteckzeit" hint="So lange haben die Hider Vorsprung, bevor die Jagd beginnt." i={2}>
+              <div className="flex flex-wrap gap-2">
+                {HIDING_DURATION_OPTIONS.map((v) => (
+                  <button key={v} className="chip" aria-pressed={settings.hidingDuration === v} onClick={() => setSettings((s) => ({ ...s, hidingDuration: v }))}>{v} Min</button>
+                ))}
               </div>
+            </SettingGroup>
 
-              {/* Versteckzeit */}
-              <div style={{ ...GLASS_CARD, animation: 'fadeInUp 0.4s 0.13s ease both', opacity: 0 }}>
-                <h2 className="text-white font-bold mb-4">Versteckzeit</h2>
-                <div className="flex flex-wrap gap-2">
-                  {HIDING_DURATION_OPTIONS.map((v) => (
-                    <button key={v} onClick={() => setSettings((s) => ({ ...s, hidingDuration: v }))}
-                      style={optionBtn(settings.hidingDuration === v)}>
-                      {v} Min
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Ping-Intervall — not relevant in ghost mode */}
-              {gameMode !== 'ghost' && <div style={{ ...GLASS_CARD, animation: 'fadeInUp 0.4s 0.21s ease both', opacity: 0 }}>
-                <h2 className="text-white font-bold mb-4">Ping-Intervall</h2>
+            {gameMode !== 'ghost' && (
+              <SettingGroup title="Ping-Intervall" hint="Alle X Minuten erhalten Seeker einen Ping mit Hider-Positionen." i={3}>
+                <label htmlFor="ping-interval" className="sr-only" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Ping-Intervall</label>
                 <select
+                  id="ping-interval"
                   value={settings.pingInterval}
                   onChange={(e) => setSettings((s) => ({ ...s, pingInterval: Number(e.target.value) }))}
-                  style={{
-                    width: '100%',
-                    background: 'rgba(13,17,23,0.6)',
-                    border: '1px solid rgba(48,54,61,0.8)',
-                    borderRadius: 10,
-                    padding: '12px 16px',
-                    color: 'white',
-                    fontSize: '0.9rem',
-                    outline: 'none',
-                    minHeight: 48,
-                  }}
+                  className="field"
                 >
                   {[1, 2, 3, 4, 5].map((v) => (
-                    <option key={v} value={v} style={{ background: '#161B22' }}>
-                      {v} Minute{v > 1 ? 'n' : ''}
-                    </option>
+                    <option key={v} value={v} style={{ background: '#161B22' }}>{v} Minute{v > 1 ? 'n' : ''}</option>
                   ))}
                 </select>
-                <p style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.75rem', marginTop: 8 }}>
-                  Alle X Minuten erhalten Seeker einen Ping mit Hider-Positionen.
-                </p>
-              </div>}
-
-              <div style={{ animation: 'fadeInUp 0.4s 0.29s ease both', opacity: 0 }}>
-                <Button onClick={() => setStep(3)}>Weiter: Zone zeichnen →</Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Step 3: Zone drawing ── */}
-      {step === 3 && (
-        <div className="fixed inset-0 flex flex-col bg-game-bg z-50">
-          <div
-            className="pt-safe px-4 py-3 flex items-center gap-3 border-b border-game-border shrink-0 bg-game-bg"
-            style={{ animation: 'fadeInUp 0.3s ease both' }}
-          >
-            <button onClick={() => setStep(2)} className="text-game-muted hover:text-game-text cursor-pointer text-xl">←</button>
-            <h1 className="text-game-text font-bold text-lg">Zone zeichnen</h1>
-            <div className="ml-auto">
-              <ProgressDots current={3} />
-            </div>
-          </div>
-
-          <div
-            className="px-4 py-3 bg-game-card border-b border-game-border shrink-0"
-            style={{ animation: 'fadeInUp 0.35s 0.08s ease both', opacity: 0 }}
-          >
-            <p className="text-game-muted text-sm">
-              Tippe auf die Karte um Punkte zu setzen. Doppeltippe zum Abschließen.
-            </p>
-            {polygon && polygon.length >= 3 && (
-              <div className="flex items-center justify-between mt-2">
-                <span className="text-game-green text-sm font-semibold">✓ Zone gezeichnet ({polygon.length} Punkte)</span>
-                <button onClick={() => setPolygon(null)} className="text-game-red text-sm cursor-pointer">Löschen</button>
-              </div>
+              </SettingGroup>
             )}
           </div>
 
-          <div className="flex-1 min-h-0" style={{ animation: 'fadeIn 0.5s 0.15s ease both', opacity: 0 }}>
+          <div className="rise" style={{ '--i': 4, position: 'sticky', bottom: 0, paddingTop: 16, background: 'linear-gradient(180deg, rgba(13,17,23,0) 0%, #0D1117 40%)' }}>
+            <Button onClick={() => setStep(3)}>
+              Weiter: Zone zeichnen <Icon name="arrowRight" size={20} />
+            </Button>
+          </div>
+        </ScreenBg>
+      )}
+
+      {/* ── Step 3: zone ── */}
+      {step === 3 && (
+        <div className="fixed inset-0 flex flex-col z-50" style={{ background: '#0D1117' }}>
+          <div className="pt-safe px-4 shrink-0" style={{ background: '#0D1117', borderBottom: '1px solid var(--line)' }}>
+            <div className="flex items-center gap-1" style={{ minHeight: 56, marginLeft: -8 }}>
+              <button onClick={() => setStep(2)} className="icon-btn" aria-label="Zurück"><Icon name="arrowLeft" size={22} /></button>
+              <h1 className="font-display text-white font-bold" style={{ fontSize: '1.375rem', marginLeft: 4 }}>Zone zeichnen</h1>
+              <div className="ml-auto" style={{ marginRight: 8 }}><ProgressDots current={3} /></div>
+            </div>
+          </div>
+
+          <div className="px-4 shrink-0" style={{ background: '#161B22', borderBottom: '1px solid var(--line)', padding: '12px 16px' }}>
+            {polygon && polygon.length >= 3 ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2" style={{ color: '#4ADE80', fontSize: '0.92rem', fontWeight: 600 }}>
+                  <Icon name="check" size={18} strokeWidth={2.5} /> Zone steht ({polygon.length} Punkte)
+                </span>
+                <button onClick={() => setPolygon(null)} className="press flex items-center gap-1.5" style={{ color: '#F87171', fontSize: '0.88rem', fontWeight: 600, minHeight: 40, padding: '0 6px' }}>
+                  <Icon name="trash" size={16} /> Neu zeichnen
+                </button>
+              </div>
+            ) : (
+              <p style={{ color: 'var(--text-soft)', fontSize: '0.92rem', lineHeight: 1.45 }}>
+                Tippe auf die Karte, um Eckpunkte zu setzen. Tippe den ersten Punkt erneut, um die Zone zu schließen.
+              </p>
+            )}
+          </div>
+
+          <div className="flex-1 min-h-0">
             {gpsCenter ? (
               <ZoneDrawer center={gpsCenter} polygon={polygon} onPolygonDrawn={setPolygon} gpsPosition={gpsCenter} />
             ) : (
-              <div className="flex items-center justify-center h-full text-game-muted">GPS wird geladen...</div>
+              <div className="flex items-center justify-center gap-3 h-full" style={{ color: 'var(--text-soft)' }}>
+                <span className="animate-spin" style={{ width: 18, height: 18, border: '2px solid #3B82F6', borderTopColor: 'transparent', borderRadius: '50%' }} />
+                Standort wird ermittelt …
+              </div>
             )}
           </div>
 
           {error && (
-            <div className="px-4 py-2 bg-red-900/30 border-t border-game-red text-game-red text-sm shrink-0">
+            <div role="alert" className="px-4 py-3 shrink-0" style={{ background: 'rgba(239,68,68,0.14)', borderTop: '1px solid rgba(239,68,68,0.5)', color: '#FCA5A5', fontSize: '0.9rem' }}>
               {error}
             </div>
           )}
 
-          <div
-            className="px-4 py-4 shrink-0 bg-game-bg border-t border-game-border flex gap-3"
-            style={{ animation: 'fadeInUp 0.35s 0.22s ease both', opacity: 0 }}
-          >
+          <div className="px-4 shrink-0 flex gap-3" style={{ background: '#0D1117', borderTop: '1px solid var(--line)', padding: '12px 16px max(12px, env(safe-area-inset-bottom))' }}>
             <button
               onClick={() => setShowLibrary(true)}
-              className="flex-none px-4 py-3 rounded-xl border border-game-border text-game-muted hover:border-game-blue hover:text-game-blue text-sm font-semibold cursor-pointer transition-colors"
+              className="press flex items-center gap-2 shrink-0"
+              style={{ minHeight: 52, padding: '0 18px', borderRadius: 14, color: '#E6EDF3', fontWeight: 600, fontSize: '0.92rem', border: '1px solid var(--line-strong)' }}
             >
-              📁 Bibliothek
+              <Icon name="folder" size={20} /> Zonen
             </button>
-            <Button onClick={handleCreate} disabled={!polygon || polygon.length < 3 || loading} className="flex-1">
-              {loading ? 'Wird erstellt...' : 'Session erstellen'}
+            <Button onClick={handleCreate} disabled={!polygon || polygon.length < 3} loading={loading} className="flex-1">
+              Session erstellen
             </Button>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { get, ref } from 'firebase/database';
 import { db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import OtpInput from '../components/OtpInput';
+import ScreenBg from '../components/UI/ScreenBg';
 
 export default function VerifyEmailPage() {
   const { user, emailVerified, verifyCode, sendVerificationCode } = useAuth();
@@ -68,31 +69,17 @@ export default function VerifyEmailPage() {
   }
 
   return (
-    <div
-      className="flex items-center justify-center min-h-full bg-game-bg px-4 py-8"
-      style={{ animation: 'slideInUp 0.4s ease both' }}
-    >
-      <div style={{ width: '100%', maxWidth: 420 }}>
-        <div className="text-center mb-6">
-          <img
-            src="/logo.png"
-            alt="LocationHunt"
-            style={{
-              width: 56, height: 56, borderRadius: 14, objectFit: 'cover',
-              margin: '0 auto 12px',
-              boxShadow: '0 6px 24px rgba(59,130,246,0.25)',
-            }}
-          />
-          <h1 className="text-game-text text-2xl font-black">E-Mail bestätigen</h1>
-          <p className="text-game-muted text-sm mt-1">Schritt 2 von 2</p>
+    <ScreenBg>
+      <div className="flex-1 flex flex-col justify-center" style={{ paddingTop: 16, paddingBottom: 16 }}>
+        <div className="rise" style={{ '--i': 0, marginBottom: 24 }}>
+          <img src="/logo.png" alt="" style={{ width: 52, height: 52, borderRadius: 14, objectFit: 'cover', marginBottom: 16 }} />
+          <h1 className="font-display text-white" style={{ fontSize: '2rem', fontWeight: 800, lineHeight: 1.05 }}>E-Mail bestätigen</h1>
+          <p style={{ color: 'var(--text-soft)', fontSize: '0.95rem', marginTop: 6 }}>Letzter Schritt, danach geht es los.</p>
         </div>
-
-        <OtpInput
-          email={user.email}
-          onComplete={handleComplete}
-          onResend={handleResend}
-        />
+        <div className="rise" style={{ '--i': 1 }}>
+          <OtpInput email={user.email} onComplete={handleComplete} onResend={handleResend} />
+        </div>
       </div>
-    </div>
+    </ScreenBg>
   );
 }
